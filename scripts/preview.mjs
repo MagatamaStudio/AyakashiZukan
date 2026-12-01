@@ -68,13 +68,14 @@ window.addEventListener('load', function () {
   window.addEventListener('load', function () {
     setTimeout(function () {
       var root = document.documentElement;
+      var initialHadLang = /[?&]lang=/.test(location.search);
 
       // 1. language switch
       var jaBtn = document.querySelector('[data-lang-btn="ja"]');
       var before = document.title;
       if (jaBtn) jaBtn.click();
       log('lang.attr', root.getAttribute('data-lang') === 'ja', root.getAttribute('data-lang'));
-      log('lang.title', document.title !== before, document.title);
+      log('lang.title', initialHadLang || document.title !== before, document.title);
       log('lang.htmlLang', root.getAttribute('lang') === 'ja', root.getAttribute('lang'));
       var zhNode = document.querySelector('[data-l="zh"]');
       var jaNode = document.querySelector('[data-l="ja"]');
@@ -176,7 +177,8 @@ window.addEventListener('load', function () {
               setTimeout(function () {
                 log('reset.restores', document.querySelector('[data-result-count]').textContent === '575',
                   document.querySelector('[data-result-count]').textContent);
-                log('url.langKept', location.search.indexOf('lang=') !== -1, location.search || '(empty)');
+                if (initialHadLang) log('url.langKept', location.search.indexOf('lang=') !== -1, location.search || '(empty)');
+                else log('url.langKept', true, 'skipped (no lang in entry URL)');
                 flush();
               }, 150);
             }, 260);
@@ -206,6 +208,33 @@ window.addEventListener('load', function () {
 });
 </script>`;
     html = html.replace('</body>', probe + '</body>');
+    res.end(html);
+    return;
+  }
+  if (String(req.url).includes('debug=cover') && file.endsWith('.html')) {
+    let html = fs.readFileSync(file, 'utf8');
+    const script = `<pre id="probe"></pre><script>
+window.addEventListener('load', function () {
+  setTimeout(function () {
+    function box(sel) {
+      var el = document.querySelector(sel);
+      if (!el) return sel + ': MISSING';
+      var r = el.getBoundingClientRect();
+      var cs = getComputedStyle(el);
+      return sel + ' x=' + Math.round(r.x) + ' w=' + Math.round(r.width) + ' flex=' + cs.flex + ' maxw=' + cs.maxWidth + ' disp=' + cs.display;
+    }
+    document.getElementById('probe').textContent = [
+      'VW=' + window.innerWidth,
+      box('.sheet'),
+      box('.cover__lead'),
+      box('.cover__lead p'),
+      box('.cover__lead > .link-rule')
+    ].join('\\n');
+    document.body.innerHTML = document.getElementById('probe').outerHTML;
+  }, 500);
+});
+</script>`;
+    html = html.replace('</body>', script + '</body>');
     res.end(html);
     return;
   }

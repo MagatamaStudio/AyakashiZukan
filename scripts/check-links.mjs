@@ -1,10 +1,12 @@
 // Validate every internal link and asset reference in the generated site.
+// Handles both document-relative hrefs and the absolute "/AyakashiZukan/..." form used by 404.html.
 import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = process.cwd();
-const files = [];
+const SITE_BASE = '/AyakashiZukan/';
 
+const files = [];
 function walk(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (entry.name === '.git' || entry.name === '.research' || entry.name === 'node_modules') continue;
@@ -26,14 +28,28 @@ for (const file of files) {
     if (/^(https?:|mailto:|data:|#|javascript:)/.test(ref)) continue;
     const clean = ref.split('#')[0].split('?')[0];
     if (!clean) continue;
-    const target = path.resolve(path.dirname(file), clean);
+
+    let target;
+    if (clean.startsWith(SITE_BASE)) {
+      // site-absolute: resolve against the repo root
+      target = path.join(ROOT, clean.slice(SITE_BASE.length));
+    } else if (clean.startsWith('/')) {
+      // unknown absolute path: flag it, we do not know the deployment root
+      broken.push(path.relative(ROOT, file) + '  ->  ' + ref + '  (absolute path outside ' + SITE_BASE + ')');
+      continue;
+    } else {
+      target = path.resolve(path.dirname(file), clean);
+    }
+
     const key = file + ' -> ' + ref;
     if (seen.has(key)) continue;
     seen.add(key);
     checked++;
-    if (!fs.existsSync(target)) {
-      broken.push(path.relative(ROOT, file) + '  ->  ' + ref);
-    }
+
+    let ok = fs.existsSync(target);
+    if (!ok && fs.existsSync(target + '.html')) ok = true;
+    if (!ok && fs.existsSync(path.join(target, 'index.html'))) ok = true;
+    if (!ok) broken.push(path.relative(ROOT, file) + '  ->  ' + ref);
   }
 }
 

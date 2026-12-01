@@ -22,7 +22,9 @@ const img = (slug, size) => 'assets/img/yokai/' + slug + (size || '') + '.webp';
 const hasCJK = (s) => /[\u3400-\u9fff]/.test(s || '');
 
 /* bilingual helpers — lang attributes keep screen readers on the right voice */
-const P = (zh, ja) => `<span data-l="zh" lang="zh-CN">${zh}</span><span data-l="ja" lang="ja">${ja}</span>`;
+const P = (zh, ja) => (String(zh) === String(ja)
+  ? `<span data-l="both" lang="ja">${zh}</span>`
+  : `<span data-l="zh" lang="zh-CN">${zh}</span><span data-l="ja" lang="ja">${ja}</span>`);
 const PB = (tag, zh, ja, cls) =>
   `<${tag}${cls ? ` class="${cls}"` : ''} data-l="zh" lang="zh-CN">${zh}</${tag}><${tag}${cls ? ` class="${cls}"` : ''} data-l="ja" lang="ja">${ja}</${tag}>`;
 
@@ -256,12 +258,6 @@ const records = zhData.map((r, i) => {
 
 const bySlug = new Map(records.map((r) => [r.slug, r]));
 
-/* vertical titles only work for short, kana/kanji-only names —
-   long names or ones containing Latin would stack glyph-by-glyph */
-function flatTitle(rec) {
-  const longest = Math.max([...rec.zh.name].length, [...rec.ja.name].length);
-  return longest > 7 || /[A-Za-z0-9]/.test(rec.zh.name + rec.ja.name);
-}
 const catCount = (slug) => records.filter((r) => r.cat && r.cat.slug === slug).length;
 const genreCount = (slug) => records.filter((r) => r.genre && r.genre.slug === slug).length;
 const rowCount = (row) => records.filter((r) => r.row === row).length;
@@ -287,8 +283,8 @@ function page({ titleZh, titleJa, descZh, descJa, base, body, active = '', jsonl
 <meta name="description" content="${esc(descZh)}" data-desc-ja="${esc(descJa)}">
 <link rel="canonical" href="${canonical}">
 <meta name="theme-color" content="#f2ecdf">
-<meta property="og:title" content="${esc(tz)}">
-<meta property="og:description" content="${esc(descZh)}">
+<meta property="og:title" content="${esc(tz)}" data-og-zh="${esc(tz)}" data-og-ja="${esc(tj)}">
+<meta property="og:description" content="${esc(descZh)}" data-og-zh="${esc(descZh)}" data-og-ja="${esc(descJa)}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AyakashiZukan">
 <meta property="og:url" content="${canonical}">
@@ -473,7 +469,7 @@ function item(rec, base) {
   <span class="item__no">${String(rec.idx + 1).padStart(3, '0')}</span>
   <span class="item__plate"><img class="item__img" ${thumb}></span>
   <span class="item__name">${P(esc(rec.zh.name), esc(rec.ja.name))}</span>
-  <span class="item__kana">${P(esc(rec.ja.kana), esc(rec.ja.kana))}</span>
+  <span class="item__kana">${esc(rec.ja.kana)}</span>
   <span class="item__leader"></span>
   <span class="item__cat">${P(catZh, catJa)}</span>
   ${spreadBlock}
@@ -578,7 +574,7 @@ const homeBody = `
           <span>${P(featured.genre ? featured.genre.zh : '', featured.genre ? featured.genre.ja : '')}</span>
         </div>
         <div class="spread__name-row">
-          <h2 class="spread__name${flatTitle(featured) ? ' spread__name--flat' : ''}">${P(esc(featured.zh.name), esc(featured.ja.name))}</h2>
+          <h2 class="spread__name">${P(esc(featured.zh.name), esc(featured.ja.name))}</h2>
           <span class="spread__kana">${esc(featured.ja.kana)}</span>
         </div>
         ${PB('div', `<p>${esc(leadOf(featured.zh.description, 150))}</p>`, `<p>${esc(leadOf(featured.ja.description, 120))}</p>`, 'spread__body')}
@@ -696,7 +692,7 @@ const indexBody = `
     ${records.map((r) => item(r, '../')).join('\n    ')}
   </div>
   <div class="ledger__empty" data-empty>
-    <span class="v">${P('未见', '見あたらず')}</span>
+    <span class="ledger__empty-word">${P('未见', '見あたらず')}</span>
     <p>${P('没有符合条件的妖怪。换一个词，或放宽条件。', '条件に合う妖怪がない。語を変えるか、条件を緩めよ。')}</p>
   </div>
   <div class="ledger__more" data-load-more-wrap>
@@ -799,7 +795,7 @@ function speciesPage(rec, base) {
         </div>
         <div class="leaf__title-row">
           <div class="leaf__title-line">
-            <h1 class="leaf__name${flatTitle(rec) ? ' leaf__name--flat' : ''}">${P(esc(rec.zh.name), esc(rec.ja.name))}</h1>
+            <h1 class="leaf__name">${P(esc(rec.zh.name), esc(rec.ja.name))}</h1>
             <span class="leaf__kana">${esc(rec.ja.kana)}</span>
           </div>
         </div>
@@ -969,7 +965,7 @@ writeFile('404.html', page({
   titleJa: '迷',
   descZh: '此页不在册中。',
   descJa: 'この頁は冊にない。',
-  base: './',
+  base: '/AyakashiZukan/',
   pathName: '404.html',
   body: notFoundBody
 }));

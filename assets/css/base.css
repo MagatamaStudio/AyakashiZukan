@@ -11,8 +11,8 @@
   --paper-3: #e5ddcb;
   --ink: #18160f;
   --ink-soft: #464135;
-  --ink-mute: #7d7466;
-  --ink-faint: #a49a88;
+  --ink-mute: #6b6355;
+  --ink-faint: #706658;
 
   --shu: #9d2b1a;
   --shu-soft: #b34428;
@@ -41,8 +41,8 @@
   --paper-3: #1e1c16;
   --ink: #e7dfcd;
   --ink-soft: #b6ab96;
-  --ink-mute: #857c6a;
-  --ink-faint: #5f594c;
+  --ink-mute: #948a77;
+  --ink-faint: #8b8272;
 
   --shu: #c2543a;
   --shu-soft: #d2694a;
@@ -137,20 +137,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .jp { font-family: var(--font-jp); }
 
 /* vertical writing */
-.v {
-  writing-mode: vertical-rl;
-  text-orientation: mixed;
-  font-feature-settings: "palt" 1;
-}
-
-.v-line {
-  writing-mode: vertical-rl;
-  text-orientation: mixed;
-  font-feature-settings: "palt" 1;
-  line-height: 1.9;
-  letter-spacing: 0.22em;
-}
-
 .micro {
   font-family: var(--font-text);
   font-size: 10.5px;
@@ -226,6 +212,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* language switching ------------------------------------------------ */
 html[data-lang="zh"] [data-l="ja"] { display: none !important; }
 html[data-lang="ja"] [data-l="zh"] { display: none !important; }
+/* identical in both languages: always shown */
+[data-l="both"] { display: inline; }
 
 .lang-switch {
   display: inline-flex;

@@ -41,6 +41,11 @@
       }
     }
 
+    Array.prototype.forEach.call(doc.querySelectorAll('[data-og-zh]'), function (el) {
+      var v = lang === 'ja' ? el.getAttribute('data-og-ja') : el.getAttribute('data-og-zh');
+      if (v) el.setAttribute('content', v);
+    });
+
     Array.prototype.forEach.call(doc.querySelectorAll('[data-lang-btn]'), function (b) {
       b.setAttribute('aria-pressed', b.getAttribute('data-lang-btn') === lang ? 'true' : 'false');
     });
