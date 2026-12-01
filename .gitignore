@@ -1,0 +1,3 @@
+# 忽略抓取缓存与原始素材
+.research/
+node_modules/
