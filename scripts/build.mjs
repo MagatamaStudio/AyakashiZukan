@@ -1001,11 +1001,7 @@ writeFile('favicon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 6
   <text x="32" y="44" text-anchor="middle" font-family="serif" font-size="30" fill="#9d2b1a">妖</text>
 </svg>`);
 
-writeFile('assets/img/placeholder.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
-  <rect width="320" height="320" fill="#ece5d6"/>
-  <rect x="24" y="24" width="272" height="272" fill="none" stroke="#c9bfa9" stroke-width="1"/>
-  <text x="160" y="180" text-anchor="middle" font-family="serif" font-size="64" fill="#c9bfa9">妖</text>
-</svg>`);
+/* placeholder.svg is a hand-maintained asset in assets/img — not regenerated here */
 
 const urls = [
   { path: '', pri: '1.0' },
