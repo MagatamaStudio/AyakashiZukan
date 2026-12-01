@@ -1399,3 +1399,38 @@
 }
 
 .drawer__link:hover { color: var(--shu); }
+
+/* ruby sits over the name; give every row the same optical height */
+.ledger--index .item { align-items: center; }
+
+.ledger--index .item__name {
+  line-height: 1.35;
+  display: inline-flex;
+  align-items: baseline;
+}
+
+ruby.rb { line-height: 1; }
+
+/* detail / spread: no orphan kana line any more */
+.leaf__kana, .spread__kana { display: none; }
+
+/* furigana line shown under the Chinese name in zh mode */
+.leaf__ruby-alt {
+  margin: 6px 0 0;
+  font-family: var(--font-jp);
+  font-size: clamp(15px, 1.6vw, 19px);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+}
+
+.plate__ruby-alt {
+  font-family: var(--font-jp);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--ink-mute);
+}
+
+/* the kana column carries the ruby'd name in zh mode */
+.ledger--index .item__kana ruby.rb rt { font-size: 0.78em; }
+.ledger--index .item__kana { letter-spacing: 0.04em; }

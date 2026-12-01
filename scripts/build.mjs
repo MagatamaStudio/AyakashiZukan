@@ -7,6 +7,10 @@ const jaData = JSON.parse(fs.readFileSync('data/yokai-ja.json', 'utf8'));
 
 const SITE_URL = 'https://magatamastudio.github.io/AyakashiZukan';
 
+/* furigana dictionary: book titles and hard proper nouns, longest key first */
+const FURIGANA = JSON.parse(fs.readFileSync('data/furigana.json', 'utf8'));
+const FURIGANA_KEYS = Object.keys(FURIGANA);
+
 /* slugs referenced by relations but no longer published under that name */
 const SLUG_ALIAS = {
   'ibuta-seoi-nekojishi': 'manhole-seoi-neko-inoshishi'
@@ -20,6 +24,54 @@ const esc = (s) => String(s == null ? '' : s)
 const hasImg = (slug, size) => fs.existsSync(path.join('assets/img/yokai', slug + (size || '') + '.webp'));
 const img = (slug, size) => 'assets/img/yokai/' + slug + (size || '') + '.webp';
 const hasCJK = (s) => /[\u3400-\u9fff]/.test(s || '');
+
+/* annotate prose: wrap dictionary hits in ruby, leaving tags untouched */
+const FURIGANA_RE = new RegExp(
+  '(' + FURIGANA_KEYS.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')',
+  'g'
+);
+
+function annotate(text) {
+  if (!text) return '';
+  const safe = esc(text);
+
+  // split on tags so we never land inside markup, then scan each text run
+  // left to right, preferring the longest dictionary key at each position
+  return safe
+    .split(/(<[^>]+>)/)
+    .map((chunk) => {
+      if (chunk.startsWith('<')) return chunk;
+
+      let out = '';
+      let i = 0;
+      while (i < chunk.length) {
+        let matched = '';
+        for (const key of FURIGANA_KEYS) {
+          if (key.length <= matched.length) continue;
+          if (chunk.startsWith(key, i)) matched = key;
+        }
+        if (matched) {
+          out += `<ruby class="rb">${matched}<rt>${esc(FURIGANA[matched])}</rt></ruby>`;
+          i += matched.length;
+        } else {
+          out += chunk[i];
+          i += 1;
+        }
+      }
+      return out;
+    })
+    .join('');
+}
+
+/* whole-word furigana; the data only carries a reading for the full name,
+   so the ruby sits over the word rather than over each character */
+function ruby(name, kana) {
+  const nm = String(name || '');
+  const kn = String(kana || '');
+  if (!nm || !kn) return esc(nm);
+  if (!hasCJK(nm)) return esc(nm);
+  return `<ruby class="rb">${esc(nm)}<rt>${esc(kn)}</rt></ruby>`;
+}
 
 /* bilingual helpers — lang attributes keep screen readers on the right voice */
 const P = (zh, ja) => (String(zh) === String(ja)
@@ -427,7 +479,8 @@ function plate(rec, base, opts = {}) {
       : `<img src="${base}assets/img/placeholder.svg" alt="" loading="lazy" width="640" height="640">`}</span>
     <span class="plate__caption">
       <span class="plate__no">${String(rec.idx + 1).padStart(3, '0')}</span>
-      <span>${P(esc(rec.zh.name), esc(rec.ja.name))}</span>
+      <span>${P(esc(rec.zh.name), ruby(rec.ja.name, rec.ja.kana))}</span>
+      <span class="plate__ruby-alt" data-l="zh">${ruby(rec.ja.name, rec.ja.kana)}</span>
     </span>
   </a>`;
 }
@@ -468,8 +521,8 @@ function item(rec, base) {
   data-search="${esc(searchStr)}">
   <span class="item__no">${String(rec.idx + 1).padStart(3, '0')}</span>
   <span class="item__plate"><img class="item__img" ${thumb}></span>
-  <span class="item__name">${P(esc(rec.zh.name), esc(rec.ja.name))}</span>
-  <span class="item__kana">${esc(rec.ja.kana)}</span>
+  <span class="item__name">${P(esc(rec.zh.name), ruby(rec.ja.name, rec.ja.kana))}</span>
+  <span class="item__kana">${P(ruby(rec.ja.name, rec.ja.kana), '')}</span>
   <span class="item__leader"></span>
   <span class="item__cat">${P(catZh, catJa)}</span>
   ${spreadBlock}
@@ -574,8 +627,7 @@ const homeBody = `
           <span>${P(featured.genre ? featured.genre.zh : '', featured.genre ? featured.genre.ja : '')}</span>
         </div>
         <div class="spread__name-row">
-          <h2 class="spread__name">${P(esc(featured.zh.name), esc(featured.ja.name))}</h2>
-          <span class="spread__kana">${esc(featured.ja.kana)}</span>
+          <h2 class="spread__name">${P(esc(featured.zh.name), ruby(featured.ja.name, featured.ja.kana))}</h2>
         </div>
         ${PB('div', `<p>${esc(leadOf(featured.zh.description, 150))}</p>`, `<p>${esc(leadOf(featured.ja.description, 120))}</p>`, 'spread__body')}
         <div class="spread__foot">
@@ -730,7 +782,7 @@ function proseBody(rec, lang) {
   return `<div class="prose" data-l="${lang}">
     ${texts.map((text, i) => text ? `<section class="prose__sec">
       <div class="prose__title"><span class="prose__no">${nos[i]}</span><h2>${titles[i]}</h2></div>
-      <div class="prose__body"><p>${esc(text)}</p></div>
+      <div class="prose__body"><p>${lang === 'ja' ? annotate(text) : esc(text)}</p></div>
     </section>` : '').join('\n    ')}
   </div>`;
 }
@@ -795,8 +847,8 @@ function speciesPage(rec, base) {
         </div>
         <div class="leaf__title-row">
           <div class="leaf__title-line">
-            <h1 class="leaf__name">${P(esc(rec.zh.name), esc(rec.ja.name))}</h1>
-            <span class="leaf__kana">${esc(rec.ja.kana)}</span>
+            <h1 class="leaf__name">${P(esc(rec.zh.name), ruby(rec.ja.name, rec.ja.kana))}</h1>
+            <p class="leaf__ruby-alt" data-l="zh">${ruby(rec.ja.name, rec.ja.kana)}</p>
           </div>
         </div>
         ${PB('p', esc(leadOf(rec.zh.description, 120)), esc(leadOf(rec.ja.description, 110)), 'leaf__lead')}
@@ -977,8 +1029,8 @@ for (const rec of records) {
 }
 console.log('species pages:', n);
 
-/* search index */
-writeFile('data/search.json', JSON.stringify(records.map((r) => ({
+/* search index — json for fetch(), js for <script> (works from file://) */
+const searchPayload = records.map((r) => ({
   slug: r.slug,
   name: r.zh.name,
   nameJa: r.ja.name,
@@ -988,7 +1040,9 @@ writeFile('data/search.json', JSON.stringify(records.map((r) => ({
   category: r.cat ? r.cat.zh : '',
   categoryJa: r.cat ? r.cat.ja : '',
   region: r.zh.region.split(/[（(]/)[0].trim()
-}))));
+}));
+writeFile('data/search.json', JSON.stringify(searchPayload));
+writeFile('data/search.js', 'window.__SEARCH__=' + JSON.stringify(searchPayload) + ';');
 
 /* icons */
 writeFile('favicon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">

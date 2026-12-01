@@ -130,10 +130,31 @@
 
   function loadIndex() {
     if (searchPromise) return searchPromise;
+
+    // 1. already embedded (data/search.js)
+    if (window.__SEARCH__ && window.__SEARCH__.length) {
+      searchIndex = window.__SEARCH__;
+      searchPromise = Promise.resolve(searchIndex);
+      return searchPromise;
+    }
+
+    // 2. fetch() for http(s); 3. <script> fallback so file:// also works
     searchPromise = fetch(BASE + 'data/search.json', { cache: 'force-cache' })
       .then(function (r) { if (!r.ok) throw new Error('index'); return r.json(); })
       .then(function (d) { searchIndex = d; return d; })
-      .catch(function () { searchPromise = null; return []; });
+      .catch(function () {
+        return new Promise(function (resolve) {
+          var s = document.createElement('script');
+          s.src = BASE + 'data/search.js';
+          s.onload = function () {
+            var d = window.__SEARCH__ || [];
+            searchIndex = d;
+            resolve(d);
+          };
+          s.onerror = function () { searchPromise = null; resolve([]); };
+          document.head.appendChild(s);
+        });
+      });
     return searchPromise;
   }
 
