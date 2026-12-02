@@ -73,6 +73,16 @@ function ruby(name, kana) {
   return `<ruby class="rb">${esc(nm)}<rt>${esc(kn)}</rt></ruby>`;
 }
 
+/* titles: identical Chinese/Japanese names share one ruby node, no duplicate line */
+function PT(zhName, jaName, kana) {
+  const zh = esc(zhName);
+  const ja = ruby(jaName, kana);
+  if (String(zhName) === String(jaName)) {
+    return `<span data-l="both" lang="ja">${ja}</span>`;
+  }
+  return `<span data-l="zh" lang="zh-CN">${zh}</span><span data-l="ja" lang="ja">${ja}</span>`;
+}
+
 /* bilingual helpers — lang attributes keep screen readers on the right voice */
 const P = (zh, ja) => (String(zh) === String(ja)
   ? `<span data-l="both" lang="ja">${zh}</span>`
@@ -244,12 +254,12 @@ const GENRES = [
 ];
 
 const RARITY = {
-  '常见': { key: 'common', zh: '常见', ja: 'ありふれた', descZh: '随处可见，多数人一生中至少听过一次。', descJa: 'どこにでもいる。一度は名を聞いたことがある。' },
-  '少见': { key: 'uncommon', zh: '少见', ja: '珍しい', descZh: '需要一点缘分，或一点坏运气。', descJa: '少しの縁か、少しの不運が要る。' },
-  '稀有': { key: 'rare', zh: '稀有', ja: '稀', descZh: '记载零星，只在特定土地与文献中现身。', descJa: '記録はわずか。限られた土地と書物にのみ現れる。' },
-  '名妖': { key: 'epic', zh: '名妖', ja: '名妖', descZh: '名号广为人知，绘卷与舞台上的常客。', descJa: '名は広く知られ、絵巻や舞台の常連である。' },
-  '传说': { key: 'legendary', zh: '传说', ja: '伝説', descZh: '足以撼动一方的存在，故事以它为主角。', descJa: '一方を揺るがす存在。物語の主役となる。' },
-  '神格': { key: 'divine', zh: '神格', ja: '神格', descZh: '受祀、受畏，已越出妖怪的边界。', descJa: '祀られ畏れられ、もはや妖怪の外にある。' }
+  '常见': { key: 'common', zh: '常见', ja: 'ありふれた', descZh: '到处都有，大多数人至少听过一次。', descJa: 'どこにでもいる。一度は名を聞いたことがある。' },
+  '少见': { key: 'uncommon', zh: '少见', ja: '珍しい', descZh: '得碰点运气，或者倒点霉。', descJa: '少しの縁か、少しの不運が要る。' },
+  '稀有': { key: 'rare', zh: '稀有', ja: '稀', descZh: '记载很少，只在特定地方和文献里出现。', descJa: '記録はわずか。限られた土地と書物にのみ現れる。' },
+  '名妖': { key: 'epic', zh: '名妖', ja: '名妖', descZh: '名字很出名，绘卷和舞台上的常客。', descJa: '名は広く知られ、絵巻や舞台の常連である。' },
+  '传说': { key: 'legendary', zh: '传说', ja: '伝説', descZh: '能撼动一方的存在，故事里往往是主角。', descJa: '一方を揺るがす存在。物語の主役となる。' },
+  '神格': { key: 'divine', zh: '神格', ja: '神格', descZh: '受人祭祀和敬畏，已经不算妖怪了。', descJa: '祀られ畏れられ、もはや妖怪の外にある。' }
 };
 
 const catByZh = new Map(CATS.map((c) => [c.zh, c]));
@@ -413,7 +423,7 @@ function colophon(base) {
       <div>
         <div class="colophon__title">妖怪図鑑</div>
         <p class="colophon__note">${P(
-          `收 ${records.length} 体，分十二类、四系，为检索与闲览而编。`,
+          `收了 ${records.length} 体妖怪，分十二类、四系。慢慢看。`,
           `${records.length} 体を収め、十二類・四系に分かつ。検索と閑覧のための一冊。`
         )}</p>
       </div>
@@ -426,7 +436,7 @@ function colophon(base) {
     </div>
     <div class="colophon__foot">
       <span>© <span data-year>2026</span> AyakashiZukan</span>
-      <span>${P('以闲览为目的编成的私人图鉴', '閑覧のための私的な図鑑')}</span>
+      <span>${P('一个用来看妖怪的小站', '妖怪を眺めるための小さな頁')}</span>
     </div>
   </div>
 </footer>`;
@@ -479,8 +489,8 @@ function plate(rec, base, opts = {}) {
       : `<img src="${base}assets/img/placeholder.svg" alt="" loading="lazy" width="640" height="640">`}</span>
     <span class="plate__caption">
       <span class="plate__no">${String(rec.idx + 1).padStart(3, '0')}</span>
-      <span>${P(esc(rec.zh.name), ruby(rec.ja.name, rec.ja.kana))}</span>
-      <span class="plate__ruby-alt" data-l="zh">${ruby(rec.ja.name, rec.ja.kana)}</span>
+      <span>${PT(rec.zh.name, rec.ja.name, rec.ja.kana)}</span>
+      ${rec.zh.name === rec.ja.name ? '' : `<span class="plate__ruby-alt" data-l="zh">${ruby(rec.ja.name, rec.ja.kana)}</span>`}
     </span>
   </a>`;
 }
@@ -522,7 +532,7 @@ function item(rec, base) {
   <span class="item__no">${String(rec.idx + 1).padStart(3, '0')}</span>
   <span class="item__plate"><img class="item__img" ${thumb}></span>
   <span class="item__name">${P(esc(rec.zh.name), ruby(rec.ja.name, rec.ja.kana))}</span>
-  <span class="item__kana">${P(ruby(rec.ja.name, rec.ja.kana), '')}</span>
+  <span class="item__kana">${P(rec.zh.name === rec.ja.name ? esc(rec.ja.kana) : ruby(rec.ja.name, rec.ja.kana), '')}</span>
   <span class="item__leader"></span>
   <span class="item__cat">${P(catZh, catJa)}</span>
   ${spreadBlock}
@@ -544,7 +554,7 @@ const homeBody = `
       </div>
     </div>
     <div class="cover__lead">
-      ${PB('p', '自北海道的雪原至冲绳的海滨，五百余体妖怪栖居于列岛的暗处。此册按类与系编次，逐一收其形貌、传说与性情，翻页即见。',
+      ${PB('p', '从北海道的雪原到冲绳的海边，日本各地都住着妖怪。这本图鉴收了 575 体，按类别和系谱编排，每一体一页：图版、传说、性格与弱点。随手翻翻，或者按名字查都行。',
         '北海道の雪原から沖縄の浜辺まで、五百余体の妖怪が列島の暗がりに棲んでいる。この一冊は類と系で編み、姿と伝承と気性を一葉ずつ収めた。', '')}
       <a class="link-rule" href="yokai/">${P('開く', '開く')}</a>
     </div>
@@ -562,8 +572,8 @@ const homeBody = `
         <span class="toc__no">一</span>
         <span>
           <span class="toc__label">${P('图版', '図版')}</span>
-          <span class="toc__desc">${P('五百七十五体，依图版编号排次；每隔十二叶有一张跨页大图，展开如册。',
-            '五百七十五体、図版番号順に並ぶ。十二葉ごとに袋綴じの見開きを挟む。')}</span>
+          <span class="toc__desc">${P('575 体，按编号排列。点开就是一张图加三段解说。每隔十二页有一张跨页大图。',
+            '575 体、図版番号順に並ぶ。十二葉ごとに袋綴じの見開きを挟む。')}</span>
         </span>
         <span class="toc__go">PLATES　${records.length}</span>
       </a>
@@ -571,7 +581,7 @@ const homeBody = `
         <span class="toc__no">二</span>
         <span>
           <span class="toc__label">${P('索引', '索引')}</span>
-          <span class="toc__desc">${P('以文字条目排列，附假名与类别，可按五十音、类、系、稀有度检索。',
+          <span class="toc__desc">${P('按名字排列，带假名和类别。可以按五十音、类别、系谱、稀有度筛选。',
             '文字の条目に並べ、かなと類を添える。五十音・類・系・希少度で引ける。')}</span>
         </span>
         <span class="toc__go">INDEX</span>
@@ -580,7 +590,7 @@ const homeBody = `
         <span class="toc__no">三</span>
         <span>
           <span class="toc__label">${P('十二类・四系', '十二類・四系')}</span>
-          <span class="toc__desc">${P('依出没之处与成形之理分为十二类，再依来历粗分为四系。',
+          <span class="toc__desc">${P('按出没的地方和形成方式分成十二类，再按来历分成四系。',
             '出没の場所と成り立ちで十二類に分かち、来歴で四系に括る。')}</span>
         </span>
         <span class="toc__go">CLASSES</span>
@@ -589,7 +599,7 @@ const homeBody = `
         <span class="toc__no">四</span>
         <span>
           <span class="toc__label">${P('凡例', '凡例')}</span>
-          <span class="toc__desc">${P('收录范围、编次方式、稀有度的含义，以及表记上的几点说明。',
+          <span class="toc__desc">${P('收录了哪些、怎么排的、稀有度怎么算，还有注音和译名的说明。',
             '収録の範囲、編次の方法、希少度の意味、表記についての断り。')}</span>
         </span>
         <span class="toc__go">NOTES</span>
@@ -601,7 +611,7 @@ const homeBody = `
 <section class="strip">
   <div class="sheet">
     <div class="strip__head">
-      <h2 class="toc__title" style="font-size:18px">${P('图版拔萃', '図版抜粋')}</h2>
+      <h2 class="toc__title" style="font-size:18px">${P('图版精选', '図版抜粋')}</h2>
       <a class="link-rule" href="yokai/">${P(`全${records.length}体`, `全${records.length}体`)}</a>
     </div>
     <div class="strip__grid">
@@ -627,7 +637,7 @@ const homeBody = `
           <span>${P(featured.genre ? featured.genre.zh : '', featured.genre ? featured.genre.ja : '')}</span>
         </div>
         <div class="spread__name-row">
-          <h2 class="spread__name">${P(esc(featured.zh.name), ruby(featured.ja.name, featured.ja.kana))}</h2>
+          <h2 class="spread__name">${PT(featured.zh.name, featured.ja.name, featured.ja.kana)}</h2>
         </div>
         ${PB('div', `<p>${esc(leadOf(featured.zh.description, 150))}</p>`, `<p>${esc(leadOf(featured.ja.description, 120))}</p>`, 'spread__body')}
         <div class="spread__foot">
@@ -680,7 +690,7 @@ const indexBody = `
         <h1 class="page-head__title">${P('图版', '図版')}</h1>
         <span class="page-head__kana">ずはん　・　そうび</span>
       </div>
-      ${PB('p', `五百七十五体，编号排次。可切作图版或索引，按五十音、类、系与稀有度择取。<span style="color:var(--shu)">共 ${records.length} 体。</span>`,
+      ${PB('p', `575 体，按编号排。可以切成图版或索引，按五十音、类别、系谱和稀有度挑。<span style="color:var(--shu)">共 ${records.length} 体。</span>`,
         `五百七十五体、番号順に並ぶ。図版と索引を切り替え、五十音・類・系・希少度で引ける。<span style="color:var(--shu)">全 ${records.length} 体。</span>`,
         'page-head__lead')}
     </div>
@@ -745,7 +755,7 @@ const indexBody = `
   </div>
   <div class="ledger__empty" data-empty>
     <span class="ledger__empty-word">${P('未见', '見あたらず')}</span>
-    <p>${P('没有符合条件的妖怪。换一个词，或放宽条件。', '条件に合う妖怪がない。語を変えるか、条件を緩めよ。')}</p>
+    <p>${P('没有符合条件的妖怪。换个词，或者放宽条件试试。', '条件に合う妖怪がない。語を変えるか、条件を緩めてみよ。')}</p>
   </div>
   <div class="ledger__more" data-load-more-wrap>
     <button class="link-rule" type="button" data-load-more>${P('继续翻阅', '続きを繰る')}</button>
@@ -847,8 +857,8 @@ function speciesPage(rec, base) {
         </div>
         <div class="leaf__title-row">
           <div class="leaf__title-line">
-            <h1 class="leaf__name">${P(esc(rec.zh.name), ruby(rec.ja.name, rec.ja.kana))}</h1>
-            <p class="leaf__ruby-alt" data-l="zh">${ruby(rec.ja.name, rec.ja.kana)}</p>
+            <h1 class="leaf__name">${PT(rec.zh.name, rec.ja.name, rec.ja.kana)}</h1>
+            ${rec.zh.name === rec.ja.name ? '' : `<p class="leaf__ruby-alt" data-l="zh">${ruby(rec.ja.name, rec.ja.kana)}</p>`}
           </div>
         </div>
         ${PB('p', esc(leadOf(rec.zh.description, 120)), esc(leadOf(rec.ja.description, 110)), 'leaf__lead')}
@@ -899,7 +909,7 @@ const aboutBody = `
         <h1 class="page-head__title">${P('凡例', '凡例')}</h1>
         <span class="page-head__kana">はんれい</span>
       </div>
-      ${PB('p', '此册的编次、表记与检索之法。读图之前，先读此页。', 'この冊の編次、表記、検索の作法。図を読む前に、この頁を。', 'page-head__lead')}
+      ${PB('p', '这里写的是收录范围、排列方式、稀有度怎么算，以及注音和译名的处理。看之前扫一眼就行。', 'この冊の編次、表記、検索の作法。図を読む前に、この頁を。', 'page-head__lead')}
     </div>
   </div>
 </section>
@@ -908,7 +918,7 @@ const aboutBody = `
   <div class="about__row">
     <span class="about__k">${P('收录', '収録')}</span>
     <div class="about__v">
-      ${PB('p', `收日本妖怪 ${records.length} 体。每体一叶：图版一帧、解说三段、诸元数条，并附相似与对立之属，可前后翻阅。解说字数约 ${totalChars} 万字。`,
+      ${PB('p', `一共收了 ${records.length} 体日本妖怪。每一体一页：一张图版、三段解说、几行设定，最后还附了相似和对立的妖怪。解说加起来大概 ${totalChars} 万字。`,
         `日本の妖怪 ${records.length} 体を収める。一体ごとに一葉、図版一帧・解説三段・諸元数条、類するものと対するものを添える。解説は約 ${totalChars} 万字。`, '')}
     </div>
   </div>
@@ -916,7 +926,7 @@ const aboutBody = `
   <div class="about__row">
     <span class="about__k">${P('编次', '編次')}</span>
     <div class="about__v">
-      ${PB('p', '先分十二类，依其出没之处与成形之理；再分四系，依其来历：传统妖怪、诸神、现代怪异、日常妖怪。图版编号自 001 起，依假名顺排次，故相邻之叶未必同类。每隔十二叶，插一张跨页大图。',
+      ${PB('p', '先按出没的地方和形成方式分成十二类，再按来历分成四系：传统妖怪、诸神、现代怪异、日常妖怪。编号从 001 开始，按假名顺序排，所以挨着的两页不一定是同一类。每十二页插一张跨页大图。',
         'まず十二類に分かち、出没の場所と成り立ちに従う。次に四系、来歴に従う——伝統妖怪・神々・現代怪異・日刊妖怪。図版番号は 001 から、かな順に振るので、隣り合う葉が同じ類とは限らない。十二葉ごとに袋綴じの見開きを挟む。', '')}
     </div>
   </div>
@@ -924,7 +934,7 @@ const aboutBody = `
   <div class="about__row">
     <span class="about__k">${P('稀有度', '希少度')}</span>
     <div class="about__v">
-      ${PB('p', '非传说中的地位，而是收录时的稀见程度，分六等：', '伝説上の地位ではなく、収録時の稀さを六等に分けたもの。', '')}
+      ${PB('p', '这里说的稀有度不是传说里的地位高低，而是收录时见到的频率。分六等：', '伝説上の地位ではなく、収録時の稀さを六等に分けたもの。', '')}
       <div class="legend">
         ${Object.entries(RARITY).map(([k, v]) => `<div class="legend__item">
           <div class="legend__name"><span class="legend__dot legend__dot--${v.key}"></span>${P(k, v.ja)}</div>
@@ -937,7 +947,7 @@ const aboutBody = `
   <div class="about__row">
     <span class="about__k">${P('表记', '表記')}</span>
     <div class="about__v">
-      ${PB('p', '每叶并列两种文字：中文名与日文原名，日文读音以小写假名（捨て仮名）标记拗音与促音。中文取常见译法，同一体或有异名，不另作考。右上「中／日」可切换全文。',
+      ${PB('p', '每页中日文对照：中文名和日文原名。日文读音用小写假名标出拗音和促音。中文名取常见译法，同一体有别名的不再考据。右上角「中／日」可以切换全文。',
         '各葉は二つの文字を併記する。中国語名と日本語名、読みは小書き仮名（捨て仮名）で拗音・促音を示す。中国語名は通例の訳を用い、異名の考証はしない。右上の「中／日」で全文を切り替えられる。', '')}
     </div>
   </div>
@@ -945,7 +955,7 @@ const aboutBody = `
   <div class="about__row">
     <span class="about__k">${P('检索', '検索')}</span>
     <div class="about__v">
-      ${PB('p', '图版页可切作「图版」与「索引」两式：图版看形，索引看名。检索支持中文名、日文原名、假名与罗马字，快捷键 <span class="kbd">Ctrl</span> + <span class="kbd">K</span>。所设条件会写入地址，可直接分享某一视图。',
+      ${PB('p', '图版页可以切成「图版」和「索引」两种看法：图版看图，索引看名字。搜索支持中文名、日文名、假名和罗马字，快捷键 <span class="kbd">Ctrl</span> + <span class="kbd">K</span>。筛选条件会写进网址，可以直接分享。',
         '図版の頁は「図版」と「索引」を切り替えられる。図版は形を、索引は名を見る。検索は中国語名・日本語名・かな・ローマ字に対応、<span class="kbd">Ctrl</span> + <span class="kbd">K</span>。条件は URL に残り、そのまま共有できる。', '')}
     </div>
   </div>
@@ -953,7 +963,7 @@ const aboutBody = `
   <div class="about__row">
     <span class="about__k">${P('注意', '注意')}</span>
     <div class="about__v">
-      ${PB('p', '诸元中的性格、相性、能力与弱点，是为便于讲述而整理的设定，未必见于原典；考据与引用，请以古籍与地方文献为准。',
+      ${PB('p', '页面里的性格、相性、能力、弱点，是为了把故事讲清楚而整理的设定，不一定见于原典。要考据或引用，请以古籍和地方文献为准。',
         '諸元の性格・相性・能力・弱点は、語りのための整理であり、原典に必ずしも見えない。考証や引用は古典と地方文献に当たられたい。', '')}
     </div>
   </div>
@@ -965,8 +975,8 @@ const notFoundBody = `
 <section class="lost">
   <div class="sheet">
     <p class="lost__glyph">迷</p>
-    <h1>${P('此页不在册中', 'この頁は冊にない')}</h1>
-    <p>${P('你要找的妖怪不在这里。也许它换了名字，也许只是走岔了路。', '探しものの妖怪はここにいない。名を変えたか、道を違えたか。')}</p>
+    <h1>${P('这一页不在书里', 'この頁は冊にない')}</h1>
+    <p>${P('你要找的妖怪不在这里。可能换了名字，也可能只是走岔了路。', '探しものの妖怪はここにいない。名を変えたか、道を違えたか。')}</p>
     <p style="margin-top:22px"><a class="link-rule" href="./">${P('回到表纸', '表紙へ戻る')}</a></p>
   </div>
 </section>
@@ -981,7 +991,7 @@ function writeFile(file, content) {
 writeFile('index.html', page({
   titleZh: '',
   titleJa: '',
-  descZh: `日本妖怪图鉴：收 ${records.length} 体，分十二类四系，每体一叶，附形貌、传说与诸元，可中英切换。`,
+  descZh: `日本妖怪图鉴，收了 ${records.length} 体妖怪，分十二类和四个系谱。每体一页，有图版、传说、性格和弱点，支持中日文切换。`,
   descJa: `日本妖怪図鑑：${records.length} 体を収め、十二類四系に分かつ。一葉ごとに図版と解説を収める。`,
   base: '',
   pathName: '',
@@ -1004,7 +1014,7 @@ writeFile('yokai/index.html', page({
 writeFile('about/index.html', page({
   titleZh: '凡例',
   titleJa: '凡例',
-  descZh: '本册的收录范围、编次方式、稀有度与表记说明。',
+  descZh: '这本图鉴的收录范围、排列方式、稀有度算法和注音说明。',
   descJa: 'この冊の収録範囲、編次、希少度、表記について。',
   base: '../',
   pathName: 'about/',
@@ -1015,7 +1025,7 @@ writeFile('about/index.html', page({
 writeFile('404.html', page({
   titleZh: '迷',
   titleJa: '迷',
-  descZh: '此页不在册中。',
+  descZh: '这一页不在书里。',
   descJa: 'この頁は冊にない。',
   base: '/AyakashiZukan/',
   pathName: '404.html',
